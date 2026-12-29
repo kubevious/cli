@@ -337,7 +337,18 @@ export class ManifestLoader
     public parseYamlRaw(contents: string) : YAML.Document.Parsed<YAML.ParsedNode>[]
     {
         const result = YAML.parseAllDocuments(contents, {
-        }); 
+            // Kubernetes treats plain hex values above uint64 as strings. Match them
+            // before the integer resolver loses precision, ignoring leading zeros.
+            customTags: tags => [
+                {
+                    tag: 'tag:yaml.org,2002:str',
+                    default: true,
+                    test: /^0x0*[1-9a-fA-F][0-9a-fA-F]{16,}$/,
+                    resolve: (value: string) => value
+                },
+                ...tags
+            ]
+        });
 
         if (!result) {
             return [];
